@@ -878,78 +878,11 @@ function handleClaudeEvent(event: ClaudeEvent) {
   // 應用結果
   applyEventResult(result);
 
-  // Complete 事件時檢查是否有 <memory-update> 標籤（自動記憶提取）
   if (event.event_type === 'Complete') {
-    extractAndSaveMemories();
-
     // 如果有排隊的 respawn（loading 中切了模式），現在執行
     if (pendingRespawn.value) {
       console.log('🔄 Executing queued respawn after Complete');
       doRespawn();
-    }
-  }
-}
-
-/**
- * 從最後一個 assistant 訊息中提取並儲存記憶
- * 格式：<memory-update>
- * - [type:experience] 記憶內容
- * - [type:milestone] 另一個記憶
- * </memory-update>
- */
-async function extractAndSaveMemories() {
-  // 取得最後一個 assistant 訊息的文字內容
-  const lastMsg = messages.value[messages.value.length - 1];
-  if (!lastMsg || lastMsg.role !== 'assistant') return;
-
-  const textContent = lastMsg.items
-    .filter((item): item is { type: 'text'; content: string } => item.type === 'text')
-    .map(item => item.content)
-    .join('\n');
-
-  // 檢查是否有 <memory-update> 標籤
-  const memoryMatch = textContent.match(/<memory-update>([\s\S]*?)<\/memory-update>/);
-  if (!memoryMatch) return;
-
-  const memoryBlock = memoryMatch[1];
-  console.log('📝 Found memory-update block:', memoryBlock);
-
-  // 解析每一行記憶
-  // 格式：- [type:experience] 記憶內容
-  const memoryLines = memoryBlock.split('\n').filter(line => line.trim().startsWith('-'));
-
-  for (const line of memoryLines) {
-    // 解析 [type:xxx] 和內容
-    const typeMatch = line.match(/\[type:(\w+)\]\s*(.+)/);
-    if (typeMatch) {
-      const memoryType = typeMatch[1]; // milestone, experience, growth, emotional
-      const content = typeMatch[2].trim();
-
-      try {
-        await invoke('write_memory', {
-          content,
-          memoryType,
-          source: 'auto',  // 自動提取
-        });
-        console.log(`💾 Auto-saved memory [${memoryType}]:`, content);
-      } catch (error) {
-        console.error('Failed to save auto memory:', error);
-      }
-    } else {
-      // 沒有 type 標記，使用預設 experience
-      const content = line.replace(/^-\s*/, '').trim();
-      if (content) {
-        try {
-          await invoke('write_memory', {
-            content,
-            memoryType: 'experience',
-            source: 'auto',
-          });
-          console.log('💾 Auto-saved memory [experience]:', content);
-        } catch (error) {
-          console.error('Failed to save auto memory:', error);
-        }
-      }
     }
   }
 }
