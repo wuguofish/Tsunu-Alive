@@ -1,12 +1,11 @@
 {
   "hooks": {
-    "UserPromptSubmit": [
+    "SessionStart": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -ExecutionPolicy Bypass -File .claude/hooks/check-compact.ps1"
+            "command": "powershell.exe -ExecutionPolicy Bypass -File .claude/hooks/session-start.ps1"
           }
         ]
       }
